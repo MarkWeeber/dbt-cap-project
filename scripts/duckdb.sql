@@ -82,4 +82,41 @@ SELECT UPPER(symbol) FROM unnest(['btcusdt','ethusdt']) AS t(symbol);
 
 SELECT current_setting('TimeZone');
 
+
 SELECT count(*) FROM "dev"."DEV"."int_unrealized_pnl_hourly" WHERE missing_marks <> 0;
+
+
+SET TimeZone='UTC';
+SELECT trader_id, count(*) AS n
+FROM "dev"."DEV"."int_positions"
+GROUP BY 1 ORDER BY 2 DESC LIMIT 5;
+
+SELECT time, "r2d20_count"
+FROM "dev"."DEV"."int_open_position_counts_all_hourly"
+WHERE time BETWEEN TIMESTAMPTZ '2026-09-01 00:00:00+00' AND TIMESTAMPTZ '2026-09-30 23:00:00+00'
+ORDER BY time;
+
+SELECT count(*) AS expected
+FROM "dev"."DEV"."int_positions"
+WHERE opened_at < TIMESTAMPTZ '2026-09-01 04:00:00+00'
+  AND (closed_at > TIMESTAMPTZ '2026-09-01 03:00:00+00' OR closed_at IS NULL);
+
+  SELECT count(*) FROM "dev"."DEV"."int_positions"
+WHERE trader_id = 4555301967502323994
+  AND opened_at >= TIMESTAMPTZ '2026-09-01 00:00:00+00';
+
+  SELECT
+  p.*, t.name
+  FROM "dev"."DEV"."int_positions" AS p
+  INNER JOIN "dev"."DEV"."traders" AS t
+  ON p.trader_id = t.trader_id
+WHERE
+  p.opened_at >= TIMESTAMPTZ '2026-09-01 00:00:00+00' OR p.closed_at >= TIMESTAMPTZ '2026-09-01 00:00:00+00'
+ORDER BY "opened_at" DESC
+
+
+SELECT *
+  FROM "dev"."DEV"."int_open_position_counts_all_hourly"
+  WHERE
+  "time" >= TIMESTAMPTZ '2026-09-01 00:00:00+00'
+  ORDER BY "time" DESC

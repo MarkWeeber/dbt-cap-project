@@ -1,6 +1,6 @@
 models:
 
-  - name: stg_close_h1
+  - name: int_close_h1
     description: Hourly close prices for all approved symbols, one column per symbol, aligned on a shared timestamp spine
     columns:
       - name: timestamp

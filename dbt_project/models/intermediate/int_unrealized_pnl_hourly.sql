@@ -16,7 +16,7 @@ here, so the column drops sharply at that hour by design.
 
 Traders are generated as columns from stg_traders at compile time, so a renamed
 trader changes the schema and needs a --full-refresh. The symbol-to-column
-mapping is read from stg_close_h1, so a symbol without a *_close column prices as
+mapping is read from int_close_h1, so a symbol without a *_close column prices as
 NULL and is caught by assert_all_position_symbols_have_a_price_column.
 #}
 
@@ -37,7 +37,7 @@ NULL and is caught by assert_all_position_symbols_have_a_price_column.
 
 {%- set col_names = trader_column_names(traders, '_unrealized_pnl') -%}
 
-{%- set close_prices_rel = ref('stg_close_h1') -%}
+{%- set close_prices_rel = ref('int_close_h1') -%}
 
 {%- set all_cols = get_column_names(close_prices_rel, 'timestamp') -%}
 {%- set symbol_cols = [] -%}
@@ -53,10 +53,10 @@ NULL and is caught by assert_all_position_symbols_have_a_price_column.
 {%- if execute -%}
     {%- if symbol_cols | length == 0 -%}
         {{ exceptions.raise_compiler_error(
-            'stg_close_h1 exposes no *_close columns; found: ' ~ all_cols) }}
+            'int_close_h1 exposes no *_close columns; found: ' ~ all_cols) }}
     {%- endif -%}
     {%- if ignored_cols | length > 0 -%}
-        {{ log('stg_close_h1 columns ignored, not *_close: ' ~ ignored_cols, info=True) }}
+        {{ log('int_close_h1 columns ignored, not *_close: ' ~ ignored_cols, info=True) }}
     {%- endif -%}
 {%- endif -%}
 

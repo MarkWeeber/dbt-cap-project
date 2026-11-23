@@ -4,7 +4,7 @@ Analytics engineering capstone: reconstructing per-trader performance for top Bi
 futures traders from public leaderboard data — and verifying the result against the
 metrics the data source publishes itself.
 
-> **Status:** extract and seed layers done. Staging and marts under construction.
+> **Status:** extract, seed and staging layers done. Intermediate metrics in progress.
 
 ## The brief
 
@@ -70,12 +70,22 @@ Two of twenty traders have a small gap (single-digit rows) where the upstream re
 serve specific records; this is reproducible and documented rather than patched over.
 Two traders expose no orders at all.
 
+Order history is retained upstream for roughly nine weeks and then rolls off, so the
+orders seed covers September only. It is reference-only: no windowed fact depends on it.
+
+Partially closed positions are approximated in the MTM layer — their surviving size is
+marked from the hour of the partial close, inferred from `updated_at`, because the
+broker sets `closed_at` only on full closure. One approved-symbol position is affected.
+
 ## Approach
 
     raw API + OHLCV  →  seeds / sources  →  staging  →  intermediate  →  marts
 
 Staging is 1:1 with the raw layer (cast, rename, dedupe). Business logic lives in
 intermediate. Marts hold the facts and dimensions.
+
+A cross-symbol hourly close-price matrix (`int_close_h1`) lives in intermediate and is
+shared by the MTM models, so the timeline and the price series have one definition.
 
 Surrogate keys are generated in dbt with `dbt_utils.generate_surrogate_key`, not in
 Python: the same `positionId` genuinely appears twice with opposite `side`, so the
@@ -91,6 +101,10 @@ Four accounting formulas are reproduced exactly from raw position data:
 | `net_pnl` | `gross_pnl − trading_fee + funding_pnl − liquidation_fee` |
 | `margin` | `entry_price × closed_volume / leverage` |
 | `roi` | `net_pnl / margin` |
+
+`roi` reproduces from `net_pnl` and margin for single-close closed positions. For
+partially closed ones the source computes it against a denominator it does not expose,
+so those rows are excluded from the roi reconciliation rather than failed.
 
 Recomputed values are reconciled against the source's own published daily PnL series
 (one point per day per trader, cumulative and period-relative, so compared by
@@ -113,10 +127,10 @@ _To be filled in once the marts are built._
 - [x] Extraction scripts (window chunking, cursor pagination, page-size fallback)
 - [x] Seeds with snapshot dating
 - [x] Source definitions and seed tests
-- [ ] Staging layer
+- [x] Staging layer
 - [ ] Position-level PnL recomputation + reconciliation tests
 - [ ] Daily reconciliation against the source's published series
-- [ ] Hourly mark-to-market equity curve
+- [ ] Hourly mark-to-market equity curve — matrix built, verification and risk metrics pending
 - [ ] `dbt docs` + GitHub Action
 
 ## Running it

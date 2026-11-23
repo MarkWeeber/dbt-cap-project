@@ -1,6 +1,6 @@
 {#
-    Model: stg_close_h1
-    Location: dbt_project/models/staging/all_close_prices/stg_close_h1.sql
+    Model: int_close_h1
+    Location: dbt_project/models/intermediate/all_close_prices/int_close_h1.sql
     
     Purpose:
         Combines hourly close prices for all symbols listed in `approved_symbols`

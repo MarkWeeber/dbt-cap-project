@@ -101,45 +101,11 @@ models:
         tests:
           - not_null
 
-  - name: int_open_position_counts_btc_hourly
-    description: Generates an hourly matrix of open position counts for BTCUSDT only, dynamically creating a column for each unique trader by name with spaces replaced by underscores and a symbol-specific and _count.
-    columns:
-      - name: time
-        description: Datetime with hour grain
-        tests:
-          - unique
-          - not_null
-
   - name: int_open_position_counts_all_hourly
     description: Generates an hourly matrix of open position counts for all allowed symbols, dynamically creating a column for each unique trader by name with spaces replaced by underscores and a _count suffix.
     columns:
       - name: time
         description: Datetime with hour grain
-        tests:
-          - unique
-          - not_null
-
-  - name: int_unrealized_pnl_btc_hourly
-    description: >
-      Hourly matrix of unrealized PnL on BTCUSDT, one column per trader with a
-      _btc_pnl suffix.
-
-      Mark price is the close of the hour. A partially closed position is marked
-      on its remaining size from the hour of the partial close onwards; its
-      realized leg stays in net_pnl, so the column drops sharply at that hour by
-      design.
-    columns:
-      - name: time
-        description: Datetime with hour grain
-        tests:
-          - unique
-          - not_null
-
-  - name: int_h1_timeline
-    description: Every distinct hourly bar timestamp present in any approved symbol. A union across symbols, so a gap in one of them does not remove the hour
-    columns:
-      - name: hour
-        description: Start of an hour interval present in at least one approved symbol
         tests:
           - unique
           - not_null
@@ -164,5 +130,4 @@ models:
           - unique
           - not_null
       - name: missing_marks
-
-        
+        description: Number of open positions in the hour whose symbol had no price

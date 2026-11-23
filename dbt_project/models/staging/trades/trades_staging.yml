@@ -112,7 +112,7 @@ models:
               arguments:
                 values: ['LONG', 'SHORT']
       - name: status
-        description: TThe status of position, mainly CLOSED or PARTIALLY_CLOSED, but if OPEN then the record needs additional processing
+        description: The status of position, mainly CLOSED or PARTIALLY_CLOSED, but if OPEN then the record needs additional processing
         tests:
           - not_null
           - accepted_values:

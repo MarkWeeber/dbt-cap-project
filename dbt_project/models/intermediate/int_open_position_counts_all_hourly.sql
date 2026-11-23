@@ -1,5 +1,18 @@
 {#
 dbt_project/models/intermediate/int_open_position_counts_all_hourly.sql
+
+One row per hour of the analysis window, one column per trader, holding the
+number of that trader's positions open at any point during the hour, across all
+approved symbols.
+
+A position counts in every hour it overlaps, so the series is a stock of open
+exposure rather than a flow of closures.
+
+The hour grid comes from int_close_h1, the same source the PnL matrix reads, so
+both matrices share one definition of the timeline.
+
+Traders are generated as columns from stg_traders at compile time, so a renamed
+trader changes the schema and needs a --full-refresh.
 #}
 
 {%- set get_traders_query -%}
@@ -26,21 +39,20 @@ WITH approved_positions AS (
         closed_at
     FROM {{ ref('int_positions') }}
 )
-SELECT
-    t.hour AS time,
 
-    {%- for trader in traders %}
+SELECT
+    t."timestamp" AS time
+    {%- for trader in traders %},
 
     COUNT(
         CASE WHEN p.trader_id = {{ trader['trader_id'] }} THEN 1 END
-    ) AS "{{ col_names[loop.index0] }}"{% if not loop.last %},{% endif %}
-
+    ) AS "{{ col_names[loop.index0] }}"
     {%- endfor %}
 
-FROM {{ ref('int_h1_timeline') }} t
+FROM {{ ref('int_close_h1') }} t
 
 LEFT JOIN approved_positions p
-    ON {{ positions_is_within_hour('t.hour', 'p.opened_at', 'p.closed_at') }}
+    ON {{ positions_is_within_hour('t."timestamp"', 'p.opened_at', 'p.closed_at') }}
 
-GROUP BY t.hour
-ORDER BY t.hour
+GROUP BY t."timestamp"
+ORDER BY t."timestamp"

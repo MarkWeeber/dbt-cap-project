@@ -1,7 +1,7 @@
 {#
     dbt_project/tests/assert_close_h1_spans_window.sql
 
-    Fails when stg_close_h1 does not cover the configured window hour by hour.
+    Fails when int_close_h1 does not cover the configured window hour by hour.
     The table is one row per hour with one column per symbol, so the expected
     row count equals the expected hour count.
 
@@ -21,7 +21,7 @@ WITH bounds AS (
         min("timestamp") AS first_hour,
         max("timestamp") AS last_hour,
         count(*) AS n
-    FROM {{ ref('stg_close_h1') }}
+    FROM {{ ref('int_close_h1') }}
 )
 
 SELECT

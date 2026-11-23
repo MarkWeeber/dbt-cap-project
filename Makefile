@@ -3,7 +3,13 @@ PYTHON ?= python3
 
 DBT_VARS := $(shell $(PYTHON) -c "import sys,json; sys.path.insert(0,'scripts'); import config; print(json.dumps({'date_from':config.DATE_FROM.isoformat(),'date_to':config.DATE_TO.isoformat()}))")
 
-.PHONY: help check-vars extract-ohlcv extract-traders seeds load dbt-deps dbt-build build build-offline rebuild clean
+.PHONY: help check-vars extract-ohlcv extract-traders seeds load dbt-deps dbt-build build build-offline rebuild clean db diff
+
+db:
+	$(PYTHON) scripts/dbshell.py
+
+diff:
+	scripts/diff
 
 help:
 	@echo "make build           - full refresh: hit the APIs, then build dbt"
@@ -17,6 +23,8 @@ help:
 	@echo "make dbt-deps        - install dbt packages"
 	@echo "make dbt-build       - run dbt build with the window from config.py"
 	@echo "make clean           - delete DuckDB and build artifacts"
+	@echo "make db              - SQL shell on the dev database (UTC session)"
+	@echo "make diff            - write all changes since the last commit to temp/diff.txt"
 
 check-vars:
 	@echo "$(DBT_VARS)"

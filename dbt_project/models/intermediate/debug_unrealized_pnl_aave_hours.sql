@@ -24,8 +24,8 @@ WITH pos AS (
 ),
 
 priced AS (
-    SELECT "timestamp" AS hour, "close" AS mark
-    FROM {{ ref('src_aaveusdt_h1') }}
+    SELECT "timestamp" AS hour, "aaveusdt_close" AS mark
+    FROM {{ ref('int_close_h1') }}
 )
 
 SELECT

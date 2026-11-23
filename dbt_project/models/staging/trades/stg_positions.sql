@@ -1,3 +1,6 @@
+{#
+    dbt_project/models/staging/trades/stg_positions.sql
+#}
 WITH p AS (
     SELECT * FROM {{ref('positions')}}
 )
@@ -25,5 +28,5 @@ SELECT
     pnl_currency,
     opened_at,
     closed_at,
-    updated_at,
+    updated_at
 FROM p
