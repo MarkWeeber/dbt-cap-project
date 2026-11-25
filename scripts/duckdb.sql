@@ -120,3 +120,70 @@ SELECT *
   WHERE
   "time" >= TIMESTAMPTZ '2026-09-01 00:00:00+00'
   ORDER BY "time" DESC
+
+--- checking model int_trader_day_realized
+SELECT trade_date, closed_trades, wins, losses, net_pnl_day
+FROM "dev"."DEV"."int_trader_day_realized"
+WHERE trader_id = 4555302040718094637
+  AND trade_date BETWEEN DATE '2026-06-24' AND DATE '2026-06-26';
+
+
+SELECT
+    trader_id,
+    CAST(COALESCE(closed_at, CASE WHEN status = 'PARTIALLY_CLOSED' THEN updated_at END) AS DATE) AS d,
+    count(*) AS n
+FROM "dev"."DEV"."int_positions"
+WHERE COALESCE(closed_at, CASE WHEN status = 'PARTIALLY_CLOSED' THEN updated_at END) IS NOT NULL
+GROUP BY 1, 2
+HAVING count(*) >= 4
+ORDER BY n DESC
+LIMIT 10;
+
+SELECT
+    count(*) AS closed_trades,
+    count(*) FILTER (WHERE net_pnl > 0) AS wins,
+    count(*) FILTER (WHERE net_pnl < 0) AS losses,
+    count(*) FILTER (WHERE net_pnl = 0) AS flat_trades,
+    sum(CASE WHEN net_pnl > 0 THEN net_pnl ELSE 0 END) AS gross_profit,
+    abs(sum(CASE WHEN net_pnl < 0 THEN net_pnl ELSE 0 END)) AS gross_loss,
+    sum(net_pnl) AS net_pnl_day
+FROM "dev"."DEV"."int_positions"
+WHERE trader_id = 4555301967502323994
+  AND CAST(COALESCE(closed_at, CASE WHEN status = 'PARTIALLY_CLOSED' THEN updated_at END) AS DATE) = DATE '2026-08-21T00:00:00.000Z';
+
+SELECT
+    net_pnl,
+    entry_price,
+    closed_volume,
+    leverage,
+    entry_price * closed_volume / leverage AS margin,
+    net_pnl / NULLIF(entry_price * closed_volume / leverage, 0) AS roi_calc
+FROM "dev"."DEV"."int_positions"
+WHERE trader_id = 4555301967502323994
+  AND CAST(COALESCE(closed_at, CASE WHEN status = 'PARTIALLY_CLOSED' THEN updated_at END) AS DATE) = DATE '2026-08-21T00:00:00.000Z'
+ORDER BY net_pnl;
+
+
+SELECT count(*) FROM "dev"."DEV"."int_positions"
+WHERE closed_at IS NULL AND status <> 'PARTIALLY_CLOSED';
+
+SELECT trader_id, trade_date, losses, wins, net_pnl_day
+FROM "dev"."DEV"."int_trader_day_realized"
+WHERE losses > wins
+ORDER BY losses DESC
+LIMIT 10;
+
+SELECT T.name, R.* FROM "dev"."DEV"."int_trader_day_realized" AS R INNER JOIN "dev"."DEV"."traders" AS T ON T.trader_id = R.trader_id
+
+SELECT side,
+       count(*) FILTER (WHERE net_pnl > 0) AS wins,
+       count(*) FILTER (WHERE net_pnl < 0) AS losses
+FROM "dev"."DEV"."int_positions"
+WHERE net_pnl IS NOT NULL
+GROUP BY side;
+
+SELECT trade_date, closed_trades, wins, gross_profit, gross_loss, profit_factor
+FROM "dev"."DEV"."fct_trader_daily"
+WHERE profit_factor = 0
+ORDER BY closed_trades DESC
+LIMIT 5;

@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: fct_trader_daily
+    description: >
+      Daily realized performance per trader. Grain: trader_id x trade_date, only
+      days with at least one realised position.
+
+      Drawdown is realized, not account drawdown: an open losing position counts
+      only once it closes.
+
+      cumul_net_pnl, peak and drawdown are windowed over the trader's full
+      history, so a row depends on all earlier rows. expectancy_usdt is NULL
+      below 5 closed trades in a day.
+    columns:
+      - name: trader_id
+        tests:
+          - not_null
+      - name: trade_date
+        tests:
+          - not_null
+      - name: win_rate
+        description: Wins divided by closed trades, 0 to 1
+        tests:
+          - not_null
+      - name: profit_factor
+        description: Gross profit divided by gross loss. Zero when the day had no wins, NULL when it had no losses
+      - name: expectancy_usdt
+        description: Mean expected net PnL per trade in USDT, NULL below 5 closed trades
+      - name: expectancy_roi
+        description: Mean expected ROI per trade, comparable across position sizes
+      - name: cumul_net_pnl
+        description: Cumulative realized net PnL of the trader up to this day
+        tests:
+          - not_null
+      - name: peak
+        description: Running maximum of cumul_net_pnl, floored at zero
+        tests:
+          - not_null
+      - name: drawdown
+        description: cumul_net_pnl minus peak, never positive
+        tests:
+          - not_null
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - trader_id
+              - trade_date
+
+  - name: fct_trader_summary
+    description: >
+      One row per trader with period-level realized performance.
+
+      max_drawdown and recovery_factor are trader-level, so they must not be
+      summed across traders. recovery_factor is NULL for a trader with no
+      drawdown.
+    columns:
+      - name: trader_id
+        tests:
+          - not_null
+          - unique
+      - name: net_pnl_total
+        tests:
+          - not_null
+      - name: max_drawdown
+        description: Worst realized drawdown of the trader, never positive
+      - name: recovery_factor
+        description: Net result divided by absolute max drawdown

@@ -131,3 +131,73 @@ models:
           - not_null
       - name: missing_marks
         description: Number of open positions in the hour whose symbol had no price
+
+  - name: int_trader_day_realized
+    description: >
+      Realized outcome per trader per day of realisation. Grain: trader_id x
+      trade_date, only days with at least one realised position.
+
+      Realisation is dated by closed_at, and for partially closed positions by
+      updated_at, since the broker only sets closed_at on full closure. Positions
+      still open at the window end are absent by construction.
+
+      ROI columns use margin, entry_price * closed_volume / leverage, not the
+      broker roi, which does not reconcile for partially closed positions.
+    columns:
+      - name: trader_id
+        description: Trader the trades belong to
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_traders')
+                field: trader_id
+      - name: trade_date
+        description: Date of realisation, derived in UTC
+        tests:
+          - not_null
+      - name: closed_trades
+        description: Realised positions that day
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+      - name: wins
+        description: Closed trades with positive net PnL
+        tests:
+          - not_null
+      - name: losses
+        description: Closed trades with negative net PnL
+        tests:
+          - not_null
+      - name: flat_trades
+        description: Closed trades with exactly zero net PnL
+        tests:
+          - not_null
+      - name: gross_profit
+        description: Sum of positive net PnL
+        tests:
+          - not_null
+      - name: gross_loss
+        description: Absolute sum of negative net PnL
+        tests:
+          - not_null
+      - name: net_pnl_day
+        description: Net PnL of the day
+        tests:
+          - not_null
+      - name: avg_win
+        description: Mean net PnL of winning trades, NULL when there are none
+      - name: avg_loss
+        description: Mean absolute net PnL of losing trades, NULL when there are none
+      - name: avg_win_roi
+        description: Mean ROI of winning trades, NULL when there are none
+      - name: avg_loss_roi
+        description: Mean absolute ROI of losing trades, NULL when there are none
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - trader_id
+              - trade_date
