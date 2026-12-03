@@ -48,7 +48,7 @@
             WHEN {{ status_col }} = 'CLOSED' THEN {{ opened_volume_col }}
             WHEN {{ status_col }} = 'PARTIALLY_CLOSED'
                  AND {{ updated_at_col }} IS NOT NULL
-                 AND date_trunc('hour', {{ updated_at_col }}) <= {{ current_hour_col }}
+                 AND date_trunc('hour', {{ updated_at_col }} AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' <= {{ current_hour_col }}
             THEN {{ remaining_volume_col }}
             ELSE {{ opened_volume_col }}
         END

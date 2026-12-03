@@ -24,6 +24,13 @@ models:
               arguments:
                 to: ref('stg_symbols')
                 field: symbol
+      - name: market_type
+        description: Market type, UM for USD-M perpetuals
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['UM', 'CM']
       - name: side
         description: Order action direction, either LONG (buy) or SHORT (sell)
         tests:
@@ -38,6 +45,13 @@ models:
           - accepted_values:
               arguments:
                 values: ['CLOSED', 'PARTIALLY_CLOSED', 'OPEN']
+      - name: is_fully_closed
+        description: Whether the position is fully closed
+        tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_of_type:
+              arguments:
+                column_type: boolean
       - name: leverage
         description: Multiplier leverage applied to the position
         tests:
@@ -90,6 +104,10 @@ models:
         description: Return on Investment rate for this specific position calculated by the platform
         tests:
           - not_null
+      - name: pnl_currency
+        description: Currency the PnL is denominated in
+        tests:
+          - not_null
       - name: opened_at
         description: Exact timestamp when the position was opened
         tests:
@@ -97,9 +115,45 @@ models:
       - name: closed_at
         description: Exact timestamp when the position was closed
       - name: updated_at
-        description: Last write timestamp on the position record. For a partially closed position the macro treats it as the moment of the partial close, since the broker only sets closed_at on full closure, since the broker only sets closed_at on full closure
+        description: Last write timestamp on the position record. For a partially closed position the macro treats it as the moment of the partial close, since the broker only sets closed_at on full closure
         tests:
           - not_null
+      - name: margin_mode
+        description: CROSS or ISOLATED margin account mode
+      - name: max_open_interest
+        description: Peak position size, above opened_volume when the trader scaled in
+      - name: notional
+        description: Entry price times opened volume
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: closed_notional
+        description: Entry price times closed volume
+      - name: remaining_notional
+        description: Entry price times remaining volume
+      - name: margin
+        description: Realised notional divided by leverage
+      - name: roi_on_margin
+        description: Net PnL per unit of margin, leverage-scaled
+      - name: ret_notional
+        description: Net PnL per unit of notional, leverage-free and comparable between traders
+      - name: duration_seconds
+        description: Holding time in seconds, NULL while the position is open
+      - name: duration_hours
+        description: Holding time in hours
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+      - name: is_liquidated
+        description: True when a liquidation fee was charged
+      - name: is_scaled_in
+        description: True when the peak size exceeded the opened size
+      - name: fee_ratio
+        description: Trading fee per unit of realised notional
+      - name: funding_ratio
+        description: Funding per unit of realised notional
 
   - name: int_open_position_counts_all_hourly
     description: Generates an hourly matrix of open position counts for all allowed symbols, dynamically creating a column for each unique trader by name with spaces replaced by underscores and a _count suffix.

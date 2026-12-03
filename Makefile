@@ -46,7 +46,7 @@ dbt-deps:
 	cd dbt_project && dbt deps
 
 dbt-build:
-	cd dbt_project && dbt build --vars '$(DBT_VARS)'
+	cd dbt_project && dbt build --profiles-dir . --vars '$(DBT_VARS)'
 
 build:
 	$(PYTHON) scripts/extract_data.py
@@ -55,19 +55,19 @@ build:
 	$(PYTHON) scripts/build_seeds.py
 	$(PYTHON) scripts/load_data.py
 	cd dbt_project && dbt deps
-	cd dbt_project && dbt build --vars '$(DBT_VARS)'
+	cd dbt_project && dbt build --profiles-dir . --vars '$(DBT_VARS)'
 
 build-offline:
 	$(PYTHON) scripts/load_data.py
 	cd dbt_project && dbt deps
-	cd dbt_project && dbt build --vars '$(DBT_VARS)'
+	cd dbt_project && dbt build --profiles-dir . --vars '$(DBT_VARS)'
 
 rebuild:
 	rm -f dev.duckdb dev.duckdb.wal
 	rm -rf dbt_project/target dbt_project/logs
 	$(PYTHON) scripts/load_data.py
 	cd dbt_project && dbt deps
-	cd dbt_project && dbt build --vars '$(DBT_VARS)'
+	cd dbt_project && dbt build --profiles-dir . --vars '$(DBT_VARS)'
 
 clean:
 	rm -f dev.duckdb dev.duckdb.wal

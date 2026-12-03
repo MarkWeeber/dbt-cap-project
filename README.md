@@ -142,3 +142,7 @@ _To be filled in once the marts are built._
     make build-offline    # committed parquet and seeds only, no API key
     make rebuild          # wipe DuckDB and rebuild offline
     make db               # SQL shell on the dev database
+
+If you query the database from a client that is not `make db`, start the
+session with `SET TimeZone='UTC';`. Model results do not depend on the session
+zone, but raw timestamp columns render in it.

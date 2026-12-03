@@ -12,6 +12,12 @@ models:
       cumul_net_pnl, peak and drawdown are windowed over the trader's full
       history, so a row depends on all earlier rows. expectancy_usdt is NULL
       below 5 closed trades in a day.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - trader_id
+              - trade_date
     columns:
       - name: trader_id
         tests:
@@ -37,16 +43,24 @@ models:
         description: Running maximum of cumul_net_pnl, floored at zero
         tests:
           - not_null
+      - name: expectancy_ret_notional
+        description: Mean expected notional return per trade, leverage-free
+      - name: liquidations
+        description: Closed trades that were liquidated
+      - name: scaled_in_trades
+        description: Closed trades where the peak size exceeded the opened size
+      - name: long_trades
+        description: Closed long trades
+      - name: short_trades
+        description: Closed short trades
+      - name: avg_leverage
+        description: Mean leverage across the day's trades
+      - name: avg_duration_hours
+        description: Mean holding time in hours
       - name: drawdown
         description: cumul_net_pnl minus peak, never positive
         tests:
           - not_null
-    data_tests:
-      - dbt_utils.unique_combination_of_columns:
-          arguments:
-            combination_of_columns:
-              - trader_id
-              - trade_date
 
   - name: fct_trader_summary
     description: >
@@ -67,3 +81,15 @@ models:
         description: Worst realized drawdown of the trader, never positive
       - name: recovery_factor
         description: Net result divided by absolute max drawdown
+      - name: ret_notional_total
+        description: Period net result per unit of notional, leverage-free
+      - name: max_drawdown_pct
+        description: Max drawdown divided by gross profit, comparable between traders of different size
+      - name: liquidations_total
+        description: Liquidated trades over the period
+      - name: long_share
+        description: Share of closed trades that were long
+      - name: avg_leverage
+        description: Notional divided by margin, weighted by exposure
+      - name: avg_duration_hours
+        description: Mean of daily mean holding times, not weighted by trades
