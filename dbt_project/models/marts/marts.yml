@@ -32,7 +32,7 @@ models:
       - name: profit_factor
         description: Gross profit divided by gross loss. Zero when the day had no wins, NULL when it had no losses
       - name: expectancy_usdt
-        description: Mean expected net PnL per trade in USDT, NULL below 5 closed trades
+        description: Mean expected net PnL per trade in USDT. Zero below 5 closed trades in a day
       - name: expectancy_roi
         description: Mean expected ROI per trade, comparable across position sizes
       - name: cumul_net_pnl
@@ -93,3 +93,53 @@ models:
         description: Notional divided by margin, weighted by exposure
       - name: avg_duration_hours
         description: Mean of daily mean holding times, not weighted by trades
+
+  - name: mart_roi_on_margin_left_aligned
+    description: >
+      Wide matrix of roi_on_margin by position ordinal, one column per trader,
+      left-aligned: row 1 compares every trader's first position. Trailing rows
+      are NULL for traders with fewer positions.
+    columns:
+      - name: seq
+        description: Position ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_roi_on_margin_right_aligned
+    description: >
+      The same matrix right-aligned: the largest position count sets the last
+      row and every trader's most recent position sits on it. Leading rows are
+      NULL for traders with fewer positions. The last row reads as the end of
+      the window.
+    columns:
+      - name: seq
+        description: Aligned ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_net_pnl_left_aligned
+    description: >
+      Wide matrix of net_pnl by position ordinal, one column per trader,
+      left-aligned: row 1 compares every trader's first position. Trailing rows
+      are NULL for traders with fewer positions.
+    columns:
+      - name: seq
+        description: Position ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_net_pnl_right_aligned
+    description: >
+      The same matrix right-aligned: the largest position count sets the last
+      row and every trader's most recent position sits on it. Leading rows are
+      NULL for traders with fewer positions. The last row reads as the end of
+      the window.
+    columns:
+      - name: seq
+        description: Aligned ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique

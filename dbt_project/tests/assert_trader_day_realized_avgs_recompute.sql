@@ -7,5 +7,7 @@ from. Compared with a tolerance for the same reason as the totals.
 
 SELECT *
 FROM {{ ref('int_trader_day_realized') }}
-WHERE (wins > 0 AND abs(avg_win - gross_profit / wins) > 0.001)
-   OR (losses > 0 AND abs(avg_loss - gross_loss / losses) > 0.001)
+WHERE (wins > 0 AND ABS(avg_win - gross_profit / wins) > 0.001)
+   OR (losses > 0 AND ABS(avg_loss - gross_loss / losses) > 0.001)
+   OR (wins = 0 AND avg_win <> 0)
+   OR (losses = 0 AND avg_loss <> 0)

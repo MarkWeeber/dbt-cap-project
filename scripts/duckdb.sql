@@ -1,3 +1,5 @@
+SET TimeZone='UTC';
+
 --- LIST SCHEMAS
 SHOW SCHEMAS;
 
@@ -187,3 +189,18 @@ FROM "dev"."DEV"."fct_trader_daily"
 WHERE profit_factor = 0
 ORDER BY closed_trades DESC
 LIMIT 5;
+
+
+SELECT count(*) FROM "dev"."DEV"."fct_trader_daily"
+WHERE (profit_factor IS NULL) <> (gross_loss = 0);
+
+
+SELECT win_rate, profit_factor, expectancy_usdt, expectancy_roi
+FROM "dev"."DEV"."fct_trader_daily" LIMIT 1;
+
+
+SELECT trader_name, position_seq, position_seq_desc, roi_on_margin, net_pnl
+FROM "dev"."DEV"."int_trader_position_sequence"
+WHERE trader_id = 4555302040718094637
+ORDER BY position_seq DESC
+LIMIT 3;

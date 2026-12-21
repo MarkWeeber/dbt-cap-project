@@ -249,9 +249,73 @@ models:
         description: Mean ROI of winning trades, NULL when there are none
       - name: avg_loss_roi
         description: Mean absolute ROI of losing trades, NULL when there are none
+      - name: win_rate
+        description: Wins divided by closed trades, 0 to 1
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: profit_factor
+        description: Gross profit divided by gross loss. NULL when the day had no losses, because the ratio is then unbounded
+      - name: expectancy_usdt
+        description: Mean expected net PnL per trade in USDT. Zero below 5 closed trades in a day
+      - name: expectancy_roi
+        description: Mean expected ROI per trade, comparable across position sizes
+      - name: expectancy_ret_notional
+        description: Mean expected notional return per trade, leverage-free and comparable across traders
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
             combination_of_columns:
               - trader_id
               - trade_date
+
+  - name: int_trader_position_sequence
+    description: >
+      Every position with its ordinal inside the trader, forward and backward.
+      Grain: one row per position.
+
+      position_seq counts upward from the trader's first position,
+      position_seq_desc counts downward from the last, so the two always sum to
+      position count + 1. Ordering uses opened_at with position_id as tiebreaker
+      so the numbering is stable between runs.
+
+      ROI is roi_on_margin, recomputed against margin; the broker roi field is
+      not carried because it does not reconcile for partially closed positions.
+    columns:
+      - name: trader_name
+        description: Trader display name
+        tests:
+          - not_null
+      - name: trader_id
+        description: Trader identifier
+        tests:
+          - not_null
+      - name: position_id
+        description: Broker position identifier
+        tests:
+          - not_null
+      - name: opened_at
+        description: Position open time, timezone aware
+        tests:
+          - not_null
+      - name: roi_on_margin
+        description: Net PnL per unit of margin, recomputed and comparable across positions
+      - name: net_pnl
+        description: Realized net PnL of the position
+      - name: position_seq
+        description: Ordinal of the position from the trader's first one upward
+        tests:
+          - not_null
+      - name: position_seq_desc
+        description: Ordinal of the position from the trader's last one downward
+        tests:
+          - not_null
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - trader_id
+              - position_seq
