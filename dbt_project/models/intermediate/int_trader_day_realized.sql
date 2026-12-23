@@ -16,7 +16,7 @@ Zero-PnL trades are counted in flat_trades so that
 wins + losses + flat_trades = closed_trades holds exactly.
 
 Every ratio metric lives here rather than in the mart: win_rate, profit_factor
-and both expectancy variants depend only on the day's own aggregates.
+and all three expectancy variants depend only on the day's own aggregates.
 profit_factor is NULL when the day had no losses, because the ratio is then
 unbounded. expectancy_usdt is zero below 5 closed trades, where a mean is noise.
 
@@ -100,14 +100,12 @@ derived AS (
 SELECT
     *,
     gross_profit / NULLIF(gross_loss, 0) AS profit_factor,
-    COALESCE(
-        CASE
-            WHEN closed_trades >= 5
-            THEN win_rate * avg_win - (1 - win_rate) * avg_loss
-        END,
-        0
-    ) AS expectancy_usdt,
+    CASE
+        WHEN closed_trades >= 5
+        THEN win_rate * avg_win - (1 - win_rate) * avg_loss
+        ELSE 0
+    END AS expectancy_usdt,
     win_rate * avg_win_roi - (1 - win_rate) * avg_loss_roi AS expectancy_roi,
-    win_rate * avg_win_ret_notional - (1 - win_rate) * avg_loss_ret_notional AS expectancy_ret_notional,
+    win_rate * avg_win_ret_notional - (1 - win_rate) * avg_loss_ret_notional AS expectancy_ret_notional
 FROM derived
 ORDER BY trader_id, trade_date

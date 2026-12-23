@@ -48,14 +48,7 @@ aligned AS (
 )
 
 SELECT
-    s.seq
-    {%- for trader in traders %},
-
-    MAX(
-        CASE WHEN p.trader_id = {{ trader['trader_id'] }} THEN p.net_pnl END
-    ) AS "{{ col_names[loop.index0] }}"
-    {%- endfor %}
-
+    s.seq {{- trader_pivot(traders, col_names, 'MAX', 'p.net_pnl') }}
 FROM spine s
 
 LEFT JOIN aligned p

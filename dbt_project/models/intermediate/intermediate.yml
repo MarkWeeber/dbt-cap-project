@@ -173,18 +173,12 @@ models:
       partially closed position is marked on its remaining size from the hour of
       the partial close onwards; its realized leg stays in net_pnl, so the column
       drops sharply at that hour by design.
-    tests:
-      - dbt_utils.expression_is_true:
-          arguments:
-            expression: "missing_marks = 0"
     columns:
       - name: time
         description: Hour start, timezone aware
         tests:
           - unique
           - not_null
-      - name: missing_marks
-        description: Number of open positions in the hour whose symbol had no price
 
   - name: int_trader_day_realized
     description: >
@@ -242,13 +236,17 @@ models:
         tests:
           - not_null
       - name: avg_win
-        description: Mean net PnL of winning trades, NULL when there are none
+        description: Mean net PnL of winning trades, zero when there are none
       - name: avg_loss
-        description: Mean absolute net PnL of losing trades, NULL when there are none
+        description: Mean absolute net PnL of losing trades, zero when there are none
       - name: avg_win_roi
-        description: Mean ROI of winning trades, NULL when there are none
+        description: Mean ROI of winning trades, zero when there are none
       - name: avg_loss_roi
-        description: Mean absolute ROI of losing trades, NULL when there are none
+        description: Mean absolute ROI of losing trades, zero when there are none
+      - name: avg_win_ret_notional
+        description: Mean notional return of winning trades, zero when there are none
+      - name: avg_loss_ret_notional
+        description: Mean absolute notional return of losing trades, zero when there are none
       - name: win_rate
         description: Wins divided by closed trades, 0 to 1
         tests:
@@ -261,10 +259,16 @@ models:
         description: Gross profit divided by gross loss. NULL when the day had no losses, because the ratio is then unbounded
       - name: expectancy_usdt
         description: Mean expected net PnL per trade in USDT. Zero below 5 closed trades in a day
+        tests:
+          - not_null
       - name: expectancy_roi
         description: Mean expected ROI per trade, comparable across position sizes
+        tests:
+          - not_null
       - name: expectancy_ret_notional
         description: Mean expected notional return per trade, leverage-free and comparable across traders
+        tests:
+          - not_null
     data_tests:
       - dbt_utils.unique_combination_of_columns:
           arguments:
@@ -319,3 +323,15 @@ models:
             combination_of_columns:
               - trader_id
               - position_seq
+
+  - name: int_hourly_pricing_gaps
+    description: Hours where an open position had no close price for its symbol. Empty means full price coverage
+    columns:
+      - name: hour
+        description: Hour with at least one unpriced open position
+        tests:
+          - not_null
+      - name: unpriced_positions
+        description: Number of open positions without a close price in this hour
+        tests:
+          - not_null

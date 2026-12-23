@@ -41,7 +41,7 @@ SELECT
         WHEN p.status = 'CLOSED' THEN p.opened_volume
         WHEN p.status = 'PARTIALLY_CLOSED'
              AND p.updated_at IS NOT NULL
-             AND date_trunc('hour', p.updated_at) <= h.hour
+             AND date_trunc('hour', p.updated_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' <= h.hour
         THEN p.remaining_volume
         ELSE p.opened_volume
     END AS volume_used,

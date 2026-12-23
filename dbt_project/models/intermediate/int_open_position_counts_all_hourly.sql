@@ -41,13 +41,7 @@ WITH approved_positions AS (
 )
 
 SELECT
-    t."timestamp" AS time
-    {%- for trader in traders %},
-
-    COUNT(
-        CASE WHEN p.trader_id = {{ trader['trader_id'] }} THEN 1 END
-    ) AS "{{ col_names[loop.index0] }}"
-    {%- endfor %}
+    t."timestamp" AS time {{- trader_pivot(traders, col_names, 'SUM', '1', '0') }}
 
 FROM {{ ref('int_close_h1') }} t
 

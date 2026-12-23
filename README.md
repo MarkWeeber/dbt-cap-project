@@ -4,7 +4,8 @@ Analytics engineering capstone: reconstructing per-trader performance for top Bi
 futures traders from public leaderboard data — and verifying the result against the
 metrics the data source publishes itself.
 
-> **Status:** extract, seed and staging layers done. Intermediate metrics in progress.
+> **Status:** extract, seed, staging, intermediate and mart layers done.
+> Verification and findings in progress.
 
 ## The brief
 
@@ -113,7 +114,33 @@ point.
 
 ## Findings
 
-_To be filled in once the marts are built._
+## Findings
+
+Sample: 18 of 20 traders produced closed positions in the window; three of them
+have fewer than three trades, so per-trade ratios on those are degenerate and
+are called out where they matter.
+
+- **Profit is carried by a thin tail.** The top 5% of a trader's trades produce a
+  median 62% of their net PnL. For 5 of 18 traders the top 5% is profitable while
+  the account as a whole is negative — the share drops below zero because the rest
+  of the book loses more than the tail earns.
+- **Most traders never recover their worst drawdown.** Of the 13 traders that had
+  any drawdown at all, 8 finished with a recovery factor below 1 and the median is
+  0.65. Six traders closed the window net negative. Five never had a drawdown, all
+  of them on small samples.
+- **Costs take a median 16% of gross profit.** Fees plus funding eat a median 16%
+  of gross profit, and one trader's costs exceed gross profit outright at 2.19×.
+  For 3 traders funding was net income, so their cost share is negative.
+- **Liquidations are rare and concentrated.** 22 liquidated trades across the
+  window, on two traders: 20 on the worst performer (−309,616 USDT) and 2 on
+  another that also finished negative. No trader survived a liquidation into
+  profit.
+- **The source's own ROI is not reproducible.** On the one partially closed
+  position, broker `roi` divides by a denominator the API never exposes;
+  `roi_on_margin`, recomputed from `net_pnl` and `margin`, does not.
+
+18 of the 20 traders produced closed positions inside the window; the other 2
+appear only in `open_positions` and carry no realized PnL.
 
 ## Stack
 
@@ -128,9 +155,9 @@ _To be filled in once the marts are built._
 - [x] Seeds with snapshot dating
 - [x] Source definitions and seed tests
 - [x] Staging layer
-- [ ] Position-level PnL recomputation + reconciliation tests
-- [ ] Daily reconciliation against the source's published series
-- [ ] Hourly mark-to-market equity curve — matrix built, verification and risk metrics pending
+- [x] Position-level PnL recomputation + reconciliation tests
+- [x] Daily reconciliation against the source's published series
+- [x] Hourly mark-to-market equity curve
 - [ ] `dbt docs` + GitHub Action
 
 ## Running it

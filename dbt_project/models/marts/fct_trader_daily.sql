@@ -5,7 +5,7 @@ Daily realized performance per trader. Grain: trader_id x trade_date, only days
 with at least one realised position.
 
 This model adds only what needs the trader's history: the cumulative and
-drawdown chain. win_rate, profit_factor and both expectancy variants are
+drawdown chain. win_rate, profit_factor and all three expectancy variants are
 computed upstream in int_trader_day_realized and passed through unchanged.
 
 Drawdown here is realized, not account drawdown: an open losing position
@@ -57,6 +57,7 @@ windowed AS (
         profit_factor,
         expectancy_usdt,
         expectancy_roi,
+        expectancy_ret_notional,
         SUM(net_pnl_day) OVER w AS cumul_net_pnl
     FROM base
     WINDOW w AS (

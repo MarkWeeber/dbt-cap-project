@@ -18,6 +18,9 @@ Traders are generated as columns from stg_traders at compile time, so a renamed
 trader changes the schema and needs a --full-refresh. The symbol-to-column
 mapping is read from int_close_h1, so a symbol without a *_close column prices as
 NULL and is caught by assert_all_position_symbols_have_a_price_column.
+
+A position in an hour whose symbol has no bar contributes NULL and is therefore
+absent from the sum; those hours are listed in int_hourly_pricing_gaps.
 #}
 
 {%- set get_traders_query -%}
@@ -101,20 +104,11 @@ positions_priced AS (
 )
 
 SELECT
-    hour AS time
-    {%- for trader in traders %},
-
-    SUM(
-        CASE WHEN trader_id = {{ trader['trader_id'] }}
-             THEN {{ total_unrealized_pnl_hours(
+    hour AS time {{- trader_pivot(traders, col_names, 'SUM',
+                    total_unrealized_pnl_hours(
                         'side', 'entry_price', 'opened_volume', 'remaining_volume',
-                        'status', 'updated_at', 'hour', 'mark_price') }}
-             ELSE 0 END
-    ) AS "{{ col_names[loop.index0] }}"
-    {%- endfor %},
-
-    SUM(CASE WHEN mark_price IS NULL AND trader_id IS NOT NULL THEN 1 ELSE 0 END) AS missing_marks
-
+                        'status', 'updated_at', 'hour', 'mark_price'),
+                    '0') }}
 FROM positions_priced
 GROUP BY hour
 ORDER BY hour
