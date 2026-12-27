@@ -1,21 +1,24 @@
 {#
-dbt_project/models/marts/mart_net_pnl_right_aligned.sql
+dbt_project/models/marts/mart_cumul_net_pnl_left_aligned.sql
 
-The same matrix as mart_net_pnl_left_aligned, right-aligned instead of left:
-the largest position count sets the last row, and every trader's most recent
-position sits on it. A trader with fewer positions leaves NULL in the leading
-rows.
+Cumulative realized net PnL by position ordinal, one column per trader. Grain:
+seq, running from 1 to the largest position count across all traders.
 
-Read the last row as the state at the end of the window.
+Each cell is the trader's running total up to that row, so the curve is the
+growth of the realized book and the right edge is the period result. Columns are
+left-aligned: every trader starts on row 1, and a trader with fewer positions
+holds the total flat in the trailing rows.
+
+Traders are generated as columns from int_trader_position_sequence, so only
+traders that hold a position get a column.
 
 Column names are bare trader names, so a renamed trader changes the schema and
 needs a --full-refresh.
 #}
 
 {%- set get_traders_query -%}
-    SELECT trader_id, name
-    FROM {{ ref('stg_traders') }}
-    WHERE trader_id IS NOT NULL
+    SELECT DISTINCT trader_id, COALESCE(trader_name, '') AS name
+    FROM {{ ref('int_trader_position_sequence') }}
     ORDER BY trader_id
 {%- endset -%}
 
@@ -43,13 +46,15 @@ spine AS (
 aligned AS (
     SELECT
         trader_id,
-        (SELECT max_seq FROM bounds) - position_seq_desc + 1 AS seq,
+        position_seq AS seq,
         net_pnl
     FROM {{ sequence_rel }}
 )
 
 SELECT
-    s.seq {{- trader_pivot(traders, col_names, 'MAX', 'p.net_pnl') }}
+    s.seq
+    {{- trader_cumul_pivot(traders, col_names, 'p.net_pnl', 's.seq') }}
+
 FROM spine s
 
 LEFT JOIN aligned p

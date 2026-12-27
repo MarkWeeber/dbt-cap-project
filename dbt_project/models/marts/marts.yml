@@ -119,11 +119,12 @@ models:
           - not_null
           - unique
 
-  - name: mart_net_pnl_left_aligned
+  - name: mart_cumul_net_pnl_left_aligned
     description: >
-      Wide matrix of net_pnl by position ordinal, one column per trader,
-      left-aligned: row 1 compares every trader's first position. Trailing rows
-      are NULL for traders with fewer positions.
+      Cumulative realized net PnL by position ordinal, one column per trader,
+      left-aligned: every trader starts on row 1 and the trailing rows hold the
+      total flat for traders with fewer positions. The right edge is the period
+      result.
     columns:
       - name: seq
         description: Position ordinal, 1 to the largest position count across traders
@@ -131,15 +132,66 @@ models:
           - not_null
           - unique
 
-  - name: mart_net_pnl_right_aligned
+  - name: mart_cumul_net_pnl_right_aligned
     description: >
-      The same matrix right-aligned: the largest position count sets the last
-      row and every trader's most recent position sits on it. Leading rows are
-      NULL for traders with fewer positions. The last row reads as the end of
-      the window.
+      The same curve right-aligned: every trader's most recent position sits on
+      the last row, so all traders finish at the right edge and the rows to its
+      left read as the path that led there.
     columns:
       - name: seq
         description: Aligned ordinal, 1 to the largest position count across traders
         tests:
           - not_null
           - unique
+
+  - name: mart_cumul_ret_notional_left_aligned
+    description: >
+      Cumulative ret_notional by position ordinal, one column per trader,
+      left-aligned. ret_notional is net PnL per unit of notional, so the curve is
+      leverage-free and comparable between traders of different size.
+    columns:
+      - name: seq
+        description: Position ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_cumul_ret_notional_right_aligned
+    description: >
+      The same curve right-aligned: every trader's most recent position sits on
+      the last row, so all traders finish at the right edge.
+    columns:
+      - name: seq
+        description: Aligned ordinal, 1 to the largest position count across traders
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_unrealized_pnl_histogram
+    description: >
+      Histogram of unrealized PnL. One row per equal-width bracket across the
+      global value range, one column per trader, value is the count of that
+      trader's hourly marks inside the bracket. Bracket count comes from the
+      n_bars var, default 50.
+
+      Only hours where the trader held a position are counted, so idle zeros do
+      not pile into the bracket that crosses zero. Empty brackets are kept so the
+      axis stays continuous.
+    columns:
+      - name: bucket_index
+        description: Bracket ordinal, 1 is the lowest bracket
+        tests:
+          - not_null
+          - unique
+      - name: bracket
+        description: Bracket bounds, formatted as (lower:upper)
+        tests:
+          - not_null
+      - name: lower_bound
+        description: Lower bound of the bracket, exact value the label is rounded from
+        tests:
+          - not_null
+      - name: upper_bound
+        description: Upper bound of the bracket, exclusive except in the last bracket
+        tests:
+          - not_null

@@ -14,6 +14,10 @@ between runs.
 ROI is roi_on_margin, recomputed against margin. The broker roi field is not
 carried: it does not reconcile for partially closed positions, where the
 platform divides by a denominator it does not expose.
+
+ret_notional is net PnL per unit of notional. It is leverage-free, so a
+cumulative curve built on it stays comparable between traders, and it cannot
+reach -1 the way roi_on_margin can.
 #}
 
 WITH positions AS (
@@ -22,7 +26,8 @@ WITH positions AS (
         position_id,
         opened_at,
         roi_on_margin,
-        net_pnl
+        net_pnl,
+        ret_notional
     FROM {{ ref('int_positions') }}
 ),
 
@@ -33,6 +38,7 @@ sequenced AS (
         opened_at,
         roi_on_margin,
         net_pnl,
+        ret_notional,
         ROW_NUMBER() OVER (
             PARTITION BY trader_id
             ORDER BY opened_at ASC, position_id ASC
@@ -51,6 +57,7 @@ SELECT
     s.opened_at,
     s.roi_on_margin,
     s.net_pnl,
+    s.ret_notional,
     s.position_seq,
     s.position_seq_desc
 FROM sequenced s

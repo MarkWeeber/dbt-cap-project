@@ -166,8 +166,10 @@ models:
 
   - name: int_unrealized_pnl_hourly
     description: >
-      Hourly matrix of unrealized PnL, one column per trader with an
-      _unrealized_pnl suffix, across all approved symbols.
+      Hourly matrix of unrealized PnL, one column per trader, across all approved
+      symbols. Rows start at the first hour that holds an open position; the
+      leading empty stretch is trimmed, everything after it is kept, and a trader
+      without an open position is 0 rather than NULL so the series has no breaks.
 
       Mark price is the close of the hour for the position's own symbol. A
       partially closed position is marked on its remaining size from the hour of
@@ -175,7 +177,7 @@ models:
       drops sharply at that hour by design.
     columns:
       - name: time
-        description: Hour start, timezone aware
+        description: Hour start, timezone aware, from the first open position onwards
         tests:
           - unique
           - not_null
@@ -309,6 +311,8 @@ models:
         description: Net PnL per unit of margin, recomputed and comparable across positions
       - name: net_pnl
         description: Realized net PnL of the position
+      - name: ret_notional
+        description: Net PnL per unit of notional, leverage-free and comparable across positions
       - name: position_seq
         description: Ordinal of the position from the trader's first one upward
         tests:

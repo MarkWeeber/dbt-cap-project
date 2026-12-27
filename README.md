@@ -65,6 +65,24 @@ Hourly mark-to-market needs candles, so it is restricted to an approved symbol l
 reconciliation) runs over every symbol regardless. Coverage of the approved list is
 25.6% of positions and is reported alongside every MTM figure rather than hidden.
 
+### Trader selection
+
+Candidates come from the source's own PnL leaderboard, ordered by 90-day PnL
+descending, with the 7-day and 30-day boards appended as fallback pools and
+deduplicated. Names that are not ASCII-safe are dropped so the repo stays
+readable. Each candidate is then extracted and kept only if it holds at least 50
+closed positions inside the window; the scan stops at 20.
+
+Two consequences worth stating:
+
+- The ranking is a **90-day trailing** measure taken at snapshot time, while the
+  window is nine months. A trader can rank high on the last quarter and still be
+  deeply negative across the window — one accepted trader finishes at
+  −309,616 USDT. The sample is biased toward end-of-window form, not toward
+  window PnL.
+- Ranking is by absolute PnL, not risk-adjusted return, so a high-leverage
+  trader qualifies on size alone.
+
 ### Known data gaps
 
 Two of twenty traders have a small gap (single-digit rows) where the upstream refuses to
@@ -111,8 +129,6 @@ Recomputed values are reconciled against the source's own published daily PnL se
 (one point per day per trader, cumulative and period-relative, so compared by
 differencing). Matching an external system — not just being self-consistent — is the
 point.
-
-## Findings
 
 ## Findings
 

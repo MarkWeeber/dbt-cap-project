@@ -7,8 +7,10 @@ Every matrix must run from row 1 to the largest position count without gaps.
 {%- set mart_names = [
     'mart_roi_on_margin_left_aligned',
     'mart_roi_on_margin_right_aligned',
-    'mart_net_pnl_left_aligned',
-    'mart_net_pnl_right_aligned'
+    'mart_cumul_net_pnl_left_aligned',
+    'mart_cumul_net_pnl_right_aligned',
+    'mart_cumul_ret_notional_left_aligned',
+    'mart_cumul_ret_notional_right_aligned'
 ] -%}
 
 WITH per_model AS (

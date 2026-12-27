@@ -51,3 +51,4 @@ vars:
     - 'bnbusdt'
     - 'ltcusdt'
     - 'xrpusdt'
+  n_bars: 50

@@ -7,14 +7,17 @@ seq, running from 1 to the largest position count across all traders.
 Columns are left-aligned: row 1 compares every trader's first position, and a
 trader with fewer positions leaves NULL in the trailing rows.
 
+Traders are generated as columns from int_trader_position_sequence rather than
+stg_traders, so only traders that actually hold a position get a column and no
+column is empty for its whole length.
+
 Column names are bare trader names, so a renamed trader changes the schema and
 needs a --full-refresh.
 #}
 
 {%- set get_traders_query -%}
-    SELECT trader_id, name
-    FROM {{ ref('stg_traders') }}
-    WHERE trader_id IS NOT NULL
+    SELECT DISTINCT trader_id, COALESCE(trader_name, '') AS name
+    FROM {{ ref('int_trader_position_sequence') }}
     ORDER BY trader_id
 {%- endset -%}
 
@@ -48,7 +51,9 @@ aligned AS (
 )
 
 SELECT
-    s.seq {{- trader_pivot(traders, col_names, 'MAX', 'p.roi_on_margin') }}
+    s.seq
+    {{- trader_pivot(traders, col_names, 'MAX', 'p.roi_on_margin') }}
+
 FROM spine s
 
 LEFT JOIN aligned p
